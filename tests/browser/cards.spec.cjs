@@ -1114,3 +1114,67 @@ test('floating controls are transparent until hovered or keyboard focused', asyn
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Export to PDF' })).toHaveCSS('opacity', '1');
 });
+
+test('trace one arrow per click, choose at forks and cancel on empty space', async ({page}) => {
+  await setup(page);
+  const graph = 'flowchart LR\n A[Alpha] --> B[Beta] --> C[Choice]\n C --> D[Delta]\n C --> E[Echo]\n F[Other] --> G[End]';
+  await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'), parseDocument(graph, undefined, true));
+  const node = name => page.locator('g.node').filter({hasText:name});
+  const dot = page.locator('.route-pulse');
+  const current = name => expect(node(name)).toHaveAttribute('data-route','current');
+  await node('Alpha').click();
+  await expect(dot).toHaveCount(1);
+  await expect(node('Alpha')).not.toHaveCSS('filter','none');
+  const x = await dot.getAttribute('cx');
+  await expect.poll(() => dot.getAttribute('cx')).not.toBe(x);
+  await current('Beta');
+  await expect(dot).toHaveCount(0);
+  await node('Beta').click();
+  await current('Choice');
+  await expect(page.locator('[data-route="choice"]')).toHaveCount(2);
+  await node('Echo').click();
+  await expect(dot).toHaveCount(1);
+  await current('Echo');
+  await node('Choice').click();
+  await expect(dot).toHaveCount(0);
+  await current('Choice');
+  await node('Other').click();
+  await expect(page.locator('[data-route="choice"]')).toHaveCount(0);
+  await current('End');
+  await node('Alpha').click();
+  await expect(dot).toHaveCount(1);
+  await page.locator('.viewport').click({position:{x:4,y:4}});
+  await expect(page.locator('[data-route], .route-pulse')).toHaveCount(0);
+});
+
+test('state routes follow a selected branch and ignore drag gestures', async ({page}) => {
+  await setup(page);
+  await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'), parseDocument('stateDiagram-v2\n direction LR\n Ready --> Work\n Ready --> Cancel\n Work --> Done', undefined, true));
+  const source = page.locator('g.node').filter({hasText:'Ready'});
+  await source.click();
+  await expect(page.locator('[data-route="choice"]')).toHaveCount(2);
+  await page.locator('g.node').filter({hasText:'Work'}).click();
+  await expect(page.locator('[data-route="current"]')).toHaveText('Work');
+  await page.keyboard.press('Escape');
+  const rect = await source.boundingBox();
+  await page.mouse.move(rect.x+12, rect.y+12);
+  await page.mouse.down(); await page.mouse.move(rect.x+40, rect.y+35); await page.mouse.up();
+  await expect(page.locator('[data-route], .route-pulse')).toHaveCount(0);
+});
+
+test('reverse a two-headed arrow with zoom and animation enabled', async ({page}) => {
+  await setup(page);
+  await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'), parseDocument('flowchart LR\n A[Left] <--> B[Right]', undefined, true));
+  await openOptions(page);
+  await page.getByRole('switch',{name:'Animate diagrams'}).click();
+  await page.keyboard.press('Escape');
+  await page.locator('.viewport').press('+');
+  await page.locator('g.node').filter({hasText:'Right'}).click();
+  const dot = page.locator('.route-pulse');
+  const start = Number(await dot.getAttribute('cx'));
+  await expect.poll(async () => Number(await dot.getAttribute('cx'))).toBeLessThan(start);
+  await expect(page.locator('[data-route="current"]')).toHaveText('Left');
+  await expect(dot).toHaveCount(0);
+  await page.mouse.click(5, 5);
+  await expect(page.locator('[data-route]')).toHaveCount(0);
+});

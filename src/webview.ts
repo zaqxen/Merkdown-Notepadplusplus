@@ -1,3 +1,4 @@
+import { clearRoute, followRoute, routeStyle } from './routeTrace';
 import { installFind } from './find';
 import { arrangeGraphBranch } from './graphLayout';
 import { connectorMotion, markDirections, polishDiagram } from './diagramPresentation';
@@ -209,10 +210,12 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 document.addEventListener('pointerdown', event => {
+  if (!event.composedPath().some(item => item instanceof HTMLElement && item.classList.contains('viewport'))) clearRoute();
   if (openMenu && !openMenu.container.contains(event.target as Node)) openMenu.close();
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
+    clearRoute();
     if (openMenu) openMenu.close();
     else fullscreen?.close();
     event.preventDefault();
@@ -229,6 +232,7 @@ async function imageData(svg: SVGSVGElement, style: string): Promise<string> {
   const bounds = svg.viewBox.baseVal;
   if (!bounds.width || !bounds.height) throw new Error('Diagram has no image bounds.');
   const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.querySelector('.route-pulse')?.remove();
   for (const name of ['--diagram-bg', '--diagram-node-fill', '--diagram-node-border', '--diagram-text', '--diagram-line', '--diagram-decision-fill', '--diagram-error']) {
     clone.style.setProperty(name, getComputedStyle(svg).getPropertyValue(name));
   }
@@ -387,19 +391,28 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
     if (!event.ctrlKey) return;
     event.preventDefault(); zoom(event.deltaY < 0 ? 1.1 : 1 / 1.1);
   }, { passive: false });
-  let drag: { id: number; x: number; y: number } | undefined;
+  let drag: { id: number; x: number; y: number; moved: boolean; node?: SVGGElement } | undefined;
   viewport.addEventListener('pointerdown', event => {
     if (event.composedPath().some(target => target instanceof Element && target.matches('.tree-toggle'))) return;
     if (event.button !== 0) return;
     event.preventDefault(); viewport.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    // Capture redirects pointerup to the viewport, so remember the original shape.
+    const node = event.composedPath().find((part): part is SVGGElement =>
+      part instanceof SVGGElement && part.classList.contains('node'));
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, node, moved:false };
   });
   viewport.addEventListener('pointermove', event => {
     if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return;
+    drag.moved = true;
     x += event.clientX - drag.x; y += event.clientY - drag.y;
     drag.x = event.clientX; drag.y = event.clientY; transform();
   });
-  viewport.addEventListener('pointerup', () => { drag = undefined; });
+  viewport.addEventListener('pointerup', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) followRoute(drag.node);
+    drag = undefined;
+  });
   viewport.addEventListener('lostpointercapture', () => { drag = undefined; });
   svgRoot.textContent = 'Rendering diagram…';
   renderQueue = renderQueue.then(async () => {
@@ -449,7 +462,7 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
           if (/(?:https?:|file:|data:|@import|javascript:)/i.test(attr.value)) node.removeAttribute(attr.name);
         }
       }
-      const style = document.createElement('style'); style.textContent = diagramStyle + connectorMotion +
+      const style = document.createElement('style'); style.textContent = diagramStyle + connectorMotion + routeStyle(svgRoot.querySelector('svg')?.id ?? '') +
         '@media print { svg:root, :host > svg { width:100% !important; max-width:100% !important; height:auto !important; max-height:8.5in !important; } }';
       svgRoot.append(style);
       bindDiagramPalette(svgRoot);
@@ -516,6 +529,7 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
 }
 
 function update(blocks: Block[]) {
+  clearRoute();
   const active = document.activeElement as HTMLElement | null;
   const anchors = Array.from(root.querySelectorAll<HTMLElement>('[data-id]'))
     .filter(el => el.getBoundingClientRect().bottom > 0)

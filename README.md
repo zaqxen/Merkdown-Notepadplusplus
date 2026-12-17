@@ -2,6 +2,8 @@
 
 Standalone Windows port of Merkdown Preview 0.1.30. The native plugin hosts the bundled renderer in a dockable WebView2 pane. No Node.js installation or web server is required to use it.
 
+[View the changelog](https://github.com/zaqxen/Merkdown-Notepadplusplus/blob/main/changelog.md)
+
 ## Install
 
 Close Notepad++, extract the release ZIP into its plugins directory and confirm the path is plugins\Merkdown\Merkdown.dll with the web folder beside the DLL. Install the Microsoft Edge WebView2 Evergreen Runtime if missing. Start 64-bit Notepad++ and choose **Plugins → Merkdown → Preview active document**. Drag the dock divider to adjust the width or undock the pane.
@@ -25,6 +27,7 @@ flowchart TD
 
 - Open Markdown or raw .mmd and .mermaid files. Enable **Plugins → Merkdown → Automatically preview Markdown and Mermaid** to show the dock when activating supported files. This toggles the plugin preference without changing Windows file associations. The source editor stays available beside the preview.
 - Unsaved changes appear after a short delay. Reload reads the active editor buffer. Use Notepad++ file monitoring for changes on disk.
+- Click a connected shape to follow a glowing circle along one arrow. At a fork, click a highlighted destination. Click empty space or press Escape to clear the highlights.
 - Turn on the animated arrow switch in **Preview options** to move dashes toward the arrowheads. Two-headed connectors alternate direction. This preference is saved locally, defaults to off and leaves PDF and PNG exports static.
 - Find text, zoom and pan diagrams, copy diagram source or save a PNG. See [diagram examples](samples/diagrams/README.md).
 - Sort tables using headings. Drag a column divider or double-click it to fit. Use Enter on a focused divider. Use the ↕ button on any table to toggle compact spacing for all tables, including in PDF exports. Whitespace gaps are repaired for display only.
