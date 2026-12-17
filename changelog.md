@@ -1,6 +1,27 @@
 # Merkdown for Notepad++ changelog
 
-This history covers the Windows x64 plugin from its first available package through 0.1.39. Dates are local package build dates. The entries before 0.1.34 were reconstructed from archived packages because the Git history starts at 0.1.34.
+This history covers the Windows x64 plugin from its first available package through 0.1.43. Dates are local package build dates. The entries before 0.1.34 were reconstructed from archived packages because the Git history starts at 0.1.34.
+
+## 0.1.43 — 2026-12-17
+
+- Kept normal and thick arrows distinct with animation on or off. The black palette now uses moving black stripes on a contrasting base.
+- Matched the animation switch preview to the striped connectors.
+- Improved XY chart line contrast where lines cross bars and the canvas.
+- Added seven animated demonstrations, a Notepad++ controls example and a flowchart showcase.
+
+## 0.1.42 — 2026-12-17
+
+- Restore smaller, rounded connector labels in preview and exports.
+- Use regular-weight text and thin borders for shapes and connector pills. Keep Yes and No branches distinct in both themes.
+- Animate solid connectors with diagonal stripes. Dotted lines retain their spacing and Mermaid's own edge animations take priority.
+
+## 0.1.41 — 2026-12-17
+
+- Wrapped long vertical flowchart labels at word boundaries to keep them clear of nearby shapes. The original Mermaid source stays unchanged.
+
+## 0.1.40 — 2026-12-17
+
+- Kept flowchart labels inline with their own connectors, including return arrows, parallel paths, self-loops and labeled branches. A gap in the stroke keeps the text readable.
 
 ## 0.1.39 — 2026-12-17
 

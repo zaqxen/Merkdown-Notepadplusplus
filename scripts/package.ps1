@@ -15,5 +15,9 @@ New-Item -ItemType Directory "$folder/web",releases -Force | Out-Null
 Copy-Item build/Release/Merkdown.dll,LICENSE,README.md,dist/THIRD_PARTY_NOTICES.txt $folder
 Copy-Item vendor/LICENSE.txt "$folder/WebView2-LICENSE.txt"
 Copy-Item dist/index.html,dist/host.js,dist/webview.js,dist/webview.css "$folder/web"
+# Keep the demonstrations linked from the installed README available offline.
+New-Item -ItemType Directory "$folder/assets/details","$folder/samples" -Force | Out-Null
+Copy-Item assets/details/*.gif "$folder/assets/details"
+Copy-Item samples/preview-options.md,samples/flowchart-showcase.md "$folder/samples"
 Compress-Archive -Path $folder -DestinationPath "releases/Merkdown-$version-x64.zip" -Force
 

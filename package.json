@@ -1,7 +1,7 @@
 {
   "name": "merkdown-npp",
   "private": true,
-  "version": "0.1.39",
+  "version": "0.1.43",
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/document.test.cjs",

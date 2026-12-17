@@ -135,7 +135,7 @@ for (const markdownSize of [13, 14, 24]) {
     await expect(page.locator('[data-rendered="true"]')).toHaveCount(2);
     const first = page.locator('.diagram-card').first();
     const metrics = () => page.locator('.diagram-card .drawing svg').evaluateAll(svgs => svgs.map(svg => {
-      const text = svg.querySelector('text');
+      const text = svg.querySelector('.node text');
       const transform = text.getScreenCTM();
       return { size: Number.parseFloat(getComputedStyle(text).fontSize), scale: Math.hypot(transform.a, transform.b), width: svg.getBoundingClientRect().width, natural: svg.viewBox.baseVal.width };
     }));
@@ -144,6 +144,10 @@ for (const markdownSize of [13, 14, 24]) {
       expect(metric.scale).toBeLessThanOrEqual(1.001);
       expect(metric.width).toBeLessThanOrEqual(metric.natural + 0.1);
     }
+    const labels = await page.locator('.diagram-card .drawing .edgeLabel text').evaluateAll(nodes =>
+      nodes.map(node => parseFloat(getComputedStyle(node).fontSize)));
+    expect(labels.length).toBeGreaterThan(0);
+    for (const size of labels) expect(size).toBeCloseTo(Math.min(16, markdownSize) * 0.9);
     const shape = await first.locator('.node > rect').first().evaluate(el => ({ width: Number(el.getAttribute('width')), height: Number(el.getAttribute('height')) }));
     const size = Math.min(16, markdownSize);
     expect(shape.width / size).toBeGreaterThan(15);
@@ -772,7 +776,7 @@ test('state architecture labels use explicit line breaks in preview and PNG whil
   await expect(svg).toContainText('Native Frontend');
   await expect(svg).toContainText('Emergent LLM Key');
   await expect(svg.locator('.edgeLabel')).toHaveCount(1);
-  for (const background of await svg.locator('.edgeLabel rect').all()) {
+  for (const background of await svg.locator('.edgeLabel rect:not(.connector-pill)').all()) {
     await expect(background).toHaveCSS('stroke', 'none');
     await expect(background).toHaveCSS('fill', 'rgba(0, 0, 0, 0)');
   }
@@ -1019,22 +1023,22 @@ test('Animate diagrams follows arrowheads and leaves colors, markers and print i
   await openOptions(page);
   const toggle = page.getByRole('switch', {name:'Animate diagrams'});
   await expect(toggle).toHaveAttribute('aria-checked','false');
-  const preview = toggle.locator('.flow-preview');
+  const preview = toggle.locator('.flow-preview').first();
   await expect(toggle).toHaveText('');
   await expect(preview).toHaveCSS('animation-name', 'preview-flow');
   await expect(edge).toHaveCSS('animation-name', 'none');
   const start = await preview.evaluate(e => getComputedStyle(e).strokeDashoffset);
   await expect.poll(() => preview.evaluate(e => getComputedStyle(e).strokeDashoffset)).not.toBe(start);
   await toggle.click();
-  await expect(preview).toHaveCSS('stroke-dasharray', await edge.evaluate(e => getComputedStyle(e).strokeDasharray));
-  await expect(preview).toHaveCSS('animation-duration', await edge.evaluate(e => getComputedStyle(e).animationDuration));
-  expect(await page.evaluate(() => window.previewState.animate)).toBe(true);
-  await expect(edge).toHaveCSS('animation-name','merkdown-flow');
-  const offset = await edge.evaluate(e => getComputedStyle(e).strokeDashoffset);
-  await expect.poll(() => edge.evaluate(e => getComputedStyle(e).strokeDashoffset)).not.toBe(offset);
-  expect(await paints()).toEqual(original);
+  const band = page.locator('.flow-stripes polyline').first();
+  await expect(band).toHaveCSS('animation-name','merkdown-flow');
+  const offset = await band.evaluate(e => getComputedStyle(e).strokeDashoffset);
+  await expect.poll(() => band.evaluate(e => getComputedStyle(e).strokeDashoffset)).not.toBe(offset);
+  await expect(edge).toHaveCSS('stroke-dasharray',dash);
+  await expect(page.locator('[data-motion=pole]').first()).toHaveCSS('stroke-width','2px');
   await expect(page.locator('marker path').first()).toHaveCSS('animation-name','none');
   await page.emulateMedia({media:'print'});
+  await expect(page.locator('.flow-stripes').first()).toHaveCSS('display','none');
   await expect(edge).toHaveCSS('animation-name','none');
   await expect(edge).toHaveCSS('stroke-dasharray',dash);
   await page.emulateMedia({media:'screen'});
@@ -1050,9 +1054,9 @@ test('arrowless lines stay static and double-ended edges alternate', async ({pag
   await page.getByRole('switch',{name:'Animate diagrams'}).click();
   await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'),
     parseDocument('flowchart RL\n A <--> B\n B --- C\n C --> D', undefined, true));
-  await expect(page.locator('[data-flow-direction="both"]')).toHaveCSS('animation-direction','alternate');
+  await expect(page.locator('[data-flow-direction="both"] + .flow-stripes polyline').first()).toHaveCSS('animation-direction','alternate');
   await expect(page.locator('.flowchart-link:not([data-flow-direction])')).toHaveCSS('animation-name','none');
-  await expect(page.locator('[data-flow-direction="forward"]')).toHaveCSS('animation-direction','normal');
+  await expect(page.locator('[data-flow-direction="forward"] + .flow-stripes polyline').first()).toHaveCSS('animation-direction','normal');
 });
 
 test('all tables share compact spacing through PDF export', async ({ page }) => {
@@ -1089,8 +1093,8 @@ test('arrow preview moves with reduced motion while the diagram stays off', asyn
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await setup(page);
   await openOptions(page);
-  const shaft = page.locator('.flow-preview');
-  await expect(shaft).toHaveCSS('stroke-dasharray', '10px, 8px');
+  const shaft = page.locator('.flow-preview').first();
+  await expect(shaft).toHaveCSS('stroke-dasharray', '6px, 6px');
   const offset = () => shaft.evaluate(el => getComputedStyle(el).strokeDashoffset);
   const initial = await offset();
   await expect.poll(offset).not.toBe(initial);
@@ -1178,3 +1182,140 @@ test('reverse a two-headed arrow with zoom and animation enabled', async ({page}
   await page.mouse.click(5, 5);
   await expect(page.locator('[data-route]')).toHaveCount(0);
 });
+
+test('flowchart labels stay inline with their own arrows', async ({page}) => {
+  await setup(page);
+  for (const source of [
+    'flowchart LR\n A[Open Markdown] --> B[Preview diagram] --> C{Ready to share?}\n C -->|Yes| D[Download PNG]\n C -->|Edit first| B',
+    'flowchart TD\n A -->|Continue| B\n B -.->|Retry| A',
+    'graph RL\n A -->|First| B\n A -->|Second| B',
+    'flowchart BT\n A -->|Next| B',
+    'flowchart LR\n A --> B\n B --> A\n B --> C\n C --> B\n B -->|Worker| D',
+    'flowchart LR\n A -->|Repeat| A'
+  ]) {
+    await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'), parseDocument(source, undefined, true));
+    const svg = page.locator('.drawing svg').first();
+    await expect(svg.locator('.edgeLabel text').first()).toHaveText(source.split('|')[1]);
+    const labels = await svg.evaluate(root => Array.from(root.querySelectorAll('g.edgeLabel text'), text => {
+      const id = text.closest('[data-id]').dataset.id;
+      const edge = Array.from(root.querySelectorAll('path[data-edge]')).find(p => p.dataset.id === id);
+      const box = text.getBoundingClientRect();
+      const matrix = edge.getScreenCTM();
+      let distance = Infinity;
+      for (let i = 0; i <= edge.getTotalLength(); i++) {
+        const pt = edge.getPointAtLength(i).matrixTransform(matrix);
+        distance = Math.min(distance, Math.hypot(pt.x - box.x - box.width/2, pt.y - box.y - box.height/2));
+      }
+      return { name:text.textContent, distance, clip:getComputedStyle(edge).clipPath };
+    }));
+    if (source.includes('Edit first')) {
+      await openOptions(page);
+      await page.getByRole('button', {name:'Light theme'}).click();
+      await page.keyboard.press('Escape');
+      await svg.screenshot({path:'test-results/inline-labels.png'});
+      const card = page.locator('.diagram-card').first();
+      await menu(card);
+      await card.getByRole('menuitem', {name:'Download as image'}).click();
+      await page.waitForFunction(() => window.messages.some(m => m.type === 'download'));
+      const data = await page.evaluate(() => window.messages.find(m => m.type === 'download').data);
+      fs.writeFileSync('test-results/inline-export.png', Buffer.from(data, 'base64'));
+    }
+    expect(labels.length).toBe((source.split('|').length - 1) / 2);
+    for (const label of labels) {
+      expect(label.clip).toContain('-label-');
+      expect(label.distance, label.name).toBeLessThan(3);
+    }
+  }
+});
+
+test('crowded connector wraps between nearby nodes without losing words', async ({page}) => {
+  await setup(page);
+  const source = 'flowchart TD\n A --> B --> C --> D\n D -->|Additional membership expires| E\n A --> F --> G --> H --> I[Neighboring action] --> J --> K';
+  await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'), parseDocument(source, undefined, true));
+  const label = page.locator('.edgeLabel text').first();
+  await expect(label).toHaveText('Additional membership expires');
+  await expect(page.locator('[data-rendered=true]')).toHaveCount(1);
+  const geometry = await label.evaluate(text => {
+    const box = text.getBoundingClientRect();
+    const svg = text.ownerSVGElement;
+    const edge = svg.querySelector('path[data-id="L_D_E_0"]').getBoundingClientRect();
+    const overlaps = Array.from(svg.querySelectorAll('g.node')).some(node => {
+      const r = node.getBoundingClientRect();
+      return r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top;
+    });
+    const last = text.querySelector('.text-inner-tspan:last-child').getBoundingClientRect();
+    return {overlaps, lines:last.top > box.top + box.height / 3,
+      centered:Math.abs(box.left + box.width / 2 - edge.left) < 3,
+      inside:box.top > edge.top && box.bottom < edge.bottom};
+  });
+  expect(geometry).toEqual({overlaps:false, lines:true, centered:true, inside:true});
+});
+
+test('barber pole preserves dots, branch colours and native animation', async ({page}) => {
+  await setup(page);
+  await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'),
+    parseDocument('flowchart LR\n A{Ready} -->|Yes| B[Send]\n A -->|No| C[Retry]\n B -.-> D[Finish]\n C e1@--> D\n e1@{ animate: true }', undefined, true));
+  const dots = page.locator('.edge-pattern-dotted');
+  const native = page.locator('.edge-animation-fast');
+  await expect(dots).toHaveCount(1);
+  const dash = await dots.evaluate(el => getComputedStyle(el).strokeDasharray);
+  await expect(native).toHaveCount(1);
+  await openOptions(page);
+  await page.getByRole('switch',{name:'Animate diagrams'}).click();
+  for (const theme of ['Dark', 'Light']) {
+    await openOptions(page);
+    await page.getByRole('button',{name:theme+' theme'}).click();
+    await expect(page.locator('.connector-pill')).toHaveCount(2);
+    for (const selector of ['.node text', '.node tspan', '.edgeLabel text', '.edgeLabel tspan']) {
+      await expect(page.locator(selector).first()).toHaveCSS('font-weight','400');
+    }
+    const borders = await page.locator('.node > rect, .connector-pill').evaluateAll(nodes =>
+      nodes.map(node => getComputedStyle(node).strokeWidth));
+    expect(new Set(borders)).toEqual(new Set(['0.85px']));
+    await expect(page.locator('.flow-stripes')).toHaveCount(2);
+    await expect(dots).toHaveCSS('stroke-dasharray',dash);
+    await expect(dots).toHaveCSS('animation-name','merkdown-flow');
+    await expect(native).not.toHaveAttribute('data-motion', /.+/);
+    const colours = await page.locator('[data-answer]').evaluateAll(edges => edges.map(e => getComputedStyle(e).stroke));
+    expect(new Set(colours).size).toBe(2);
+    await page.locator('.viewport').first().screenshot({path:'artifacts/pole-'+theme+'.png'});
+  }
+});
+
+test('black stripes distinguish normal and thick arrows in both themes', async ({page}) => {
+  await setup(page);
+  await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'),
+    parseDocument('flowchart LR\n A[Start] --> B[Review] ==> C[Done]', undefined, true));
+  await openOptions(page);
+  await page.getByRole('button',{name:'Black',exact:true}).click();
+  const toggle = page.getByRole('switch',{name:'Animate diagrams'});
+  await toggle.click();
+  for (const theme of ['Dark','Light']) {
+    await openOptions(page);
+    await page.getByRole('button',{name:theme+' theme'}).click();
+    await expect(toggle.locator('.flow-preview')).toHaveCount(3);
+    await expect(toggle.locator('.flow-preview').first()).toHaveCSS('stroke','rgb(0, 0, 0)');
+    for (const [kind,width] of [['normal:not(.edge-thickness-thick)',2],['thick',4]]) {
+      const edge = page.locator('.flowchart-link.edge-thickness-'+kind);
+      await expect(edge).toHaveCSS('stroke-width',width+'px');
+      await expect(edge).not.toHaveCSS('stroke','rgb(0, 0, 0)');
+      const bands = page.locator('.edge-thickness-'+kind+' + .flow-stripes polyline');
+      await expect(bands).toHaveCount(width);
+      await expect(bands.first()).toHaveCSS('stroke','rgb(0, 0, 0)');
+    }
+    await page.screenshot({path:'artifacts/black-'+theme+'.png'});
+  }
+});
+
+for (const file of ['preview-options.md', 'flowchart-showcase.md']) {
+  test('preview demonstrations render ' + file, async ({page}) => {
+    await setup(page);
+    const examples = parseDocument(fs.readFileSync(path.resolve('samples', file), 'utf8'));
+    const count = examples.filter(block => block.kind === 'diagram').length;
+    expect(count).toBeGreaterThan(1);
+    await page.evaluate(blocks => window.postMessage({type:'document',blocks}, '*'), examples);
+    await expect(page.locator('[data-rendered]')).toHaveCount(count, {timeout:15000});
+    expect(await page.locator('[data-rendered="error"] .drawing').allTextContents()).toEqual([]);
+    await expect(page.locator('[data-rendered="true"]')).toHaveCount(count);
+  });
+}
