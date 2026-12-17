@@ -16,7 +16,7 @@ flowchart LR
 | :--- | :--- |
 | Mermaid diagrams | Interactive preview with pan, zoom and fullscreen |
 | Markdown tables | Aligned columns and alternating row backgrounds |
-| Dark and light mode | Manual selection or Auto to follow VS Code |
+| Dark and light mode | Manual selection or Auto to follow Windows |
 | Download as PNG | Full diagram with a transparent background |
 
 Hover over a diagram and choose **⋯ → Download as image** to save a PNG.

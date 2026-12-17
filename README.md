@@ -2,6 +2,8 @@
 
 Standalone Windows port of Merkdown Preview 0.1.30. The native plugin hosts the bundled renderer in a dockable WebView2 pane. No Node.js installation or web server is required to use it.
 
+Merkdown is also available for **VS Code**. [Install Merkdown Preview from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=zaqxen.mermaid-block-preview).
+
 [View the changelog](https://github.com/zaqxen/Merkdown-Notepadplusplus/blob/main/changelog.md)
 
 ## Install
