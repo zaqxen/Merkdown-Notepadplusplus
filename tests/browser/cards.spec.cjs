@@ -118,7 +118,7 @@ async function menu(card) {
   const page = card.page();
   const options = page.getByRole('dialog', { name: 'Preview options' });
   if (await options.isVisible()) {
-    await options.getByRole('switch', { name: 'Mono font', exact: true }).focus();
+    await options.getByRole('radio', { name: 'Mono', exact: true }).focus();
     await page.keyboard.press('Escape');
     await expect(options).toBeHidden();
   }
@@ -201,9 +201,6 @@ test('keyboard menu, pan, zoom and reset; PDF export replaces editing', async ({
   await page.keyboard.press('0'); await expect(first.locator('.drawing')).toHaveAttribute('style', /translate\(0px, 0px\) scale\(1\)/);
   await page.getByRole('button', { name: 'Export to PDF' }).click();
   expect(await page.evaluate(() => window.messages.filter(m => m.type === 'exportPdf'))).toEqual([{ type: 'exportPdf' }]);
-  await openOptions(page);
-  await page.getByRole('button', { name: 'Toggle automatic Markdown and Mermaid preview' }).click();
-  expect(await page.evaluate(() => window.messages.filter(m => m.type === 'setDefault'))).toEqual([{ type: 'setDefault' }]);
 });
 
 test('fullscreen fills the webview, traps focus and restores scroll, height and transform', async ({ page }) => {
@@ -466,39 +463,33 @@ test('diagram colors default to gray, persist with theme, preserve geometry and 
   expect(hasGreen).toBe(true);
 });
 
-test('saved color restores and set-default stays a repeatable action without status text', async ({ page }) => {
+test('saved color restores and automatic preview stays in the Plugins menu', async ({ page }) => {
   await page.addInitScript(() => { window.initialThemeState = { theme: 'dark', color: 'orange' }; });
   await setup(page);
   await openOptions(page);
   await expect(page.getByRole('group', { name: 'Diagram color' }).getByRole('button', { name: 'Orange', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const action = page.getByRole('button', { name: 'Toggle automatic Markdown and Mermaid preview', exact: true });
-  for (let i = 0; i < 2; i++) {
-    await action.click();
-    expect(await page.evaluate(() => window.messages.at(-1).type)).toBe('setDefault');
-    await expect(action).toBeEnabled();
-  }
-  await expect(page.locator('.default-status')).toHaveCount(0);
-  await expect(page.getByText('Not set as default', { exact: true })).toHaveCount(0);
+  await expect(action).toHaveCount(0);
 });
 
 test('Mono changes preview text and persists while table headers never wrap', async ({ page }) => {
   await setup(page);
   await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('A paragraph.\n\n| A long header label | Other |\n| --- | --- |\n| Value | Value |'));
   await openOptions(page);
-  const mono = page.getByRole('switch', { name: 'Mono font', exact: true });
-  await expect(mono).toHaveAttribute('aria-checked', 'false');
-  await expect(mono).toHaveText('Default');
+  const mono = page.getByRole('radio', { name: 'Mono', exact: true });
+  await expect(mono).not.toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Default' })).toBeChecked();
   await mono.click();
-  await expect(mono).toHaveText('Mono');
-  await expect(mono).toHaveAttribute('aria-checked', 'true');
+  await expect(mono).toBeChecked();
   expect(await page.locator('.prose').evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/monospace|Consolas/);
   expect(await page.evaluate(() => window.messages.filter(m => m.type === 'savePreferences').at(-1).mono)).toBe(true);
   await page.setViewportSize({ width: 340, height: 700 });
   await expect(page.locator('th').first()).toHaveCSS('white-space', 'nowrap');
   await expect(page.locator('th').first()).toHaveCSS('word-break', 'normal');
   await page.evaluate(() => window.postMessage({ type: 'preferences', theme: 'dark', color: 'gray', mono: true }, '*'));
-  await expect(mono).toHaveAttribute('aria-checked', 'true');
-  await mono.click();
+  await expect(mono).toBeChecked();
+  await mono.press('ArrowLeft');
+  await expect(page.getByRole('radio', { name: 'Default' })).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-mono', 'false');
 });
 
@@ -1028,7 +1019,15 @@ test('Animate diagrams follows arrowheads and leaves colors, markers and print i
   await openOptions(page);
   const toggle = page.getByRole('switch', {name:'Animate diagrams'});
   await expect(toggle).toHaveAttribute('aria-checked','false');
+  const preview = toggle.locator('.flow-preview');
+  await expect(toggle).toHaveText('');
+  await expect(preview).toHaveCSS('animation-name', 'preview-flow');
+  await expect(edge).toHaveCSS('animation-name', 'none');
+  const start = await preview.evaluate(e => getComputedStyle(e).strokeDashoffset);
+  await expect.poll(() => preview.evaluate(e => getComputedStyle(e).strokeDashoffset)).not.toBe(start);
   await toggle.click();
+  await expect(preview).toHaveCSS('stroke-dasharray', await edge.evaluate(e => getComputedStyle(e).strokeDasharray));
+  await expect(preview).toHaveCSS('animation-duration', await edge.evaluate(e => getComputedStyle(e).animationDuration));
   expect(await page.evaluate(() => window.previewState.animate)).toBe(true);
   await expect(edge).toHaveCSS('animation-name','merkdown-flow');
   const offset = await edge.evaluate(e => getComputedStyle(e).strokeDashoffset);
@@ -1054,4 +1053,64 @@ test('arrowless lines stay static and double-ended edges alternate', async ({pag
   await expect(page.locator('[data-flow-direction="both"]')).toHaveCSS('animation-direction','alternate');
   await expect(page.locator('.flowchart-link:not([data-flow-direction])')).toHaveCSS('animation-name','none');
   await expect(page.locator('[data-flow-direction="forward"]')).toHaveCSS('animation-direction','normal');
+});
+
+test('all tables share compact spacing through PDF export', async ({ page }) => {
+  await setup(page);
+  const markdown = '| A | B |\n| --- | --- |\n| One | Two |\n\n';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(markdown + 'Between\n\n' + markdown));
+  const toggles = page.locator('.table-compact');
+  await expect(toggles).toHaveCount(2);
+  await page.locator('table').first().hover();
+  await toggles.first().click();
+  await expect(toggles.last()).toHaveAttribute('aria-pressed', 'true');
+  await page.emulateMedia({ media: 'print' });
+  for (const cell of await page.locator('td').all()) await expect(cell).toHaveCSS('padding-top', '2px');
+  expect((await page.pdf()).length).toBeGreaterThan(1000);
+  await page.emulateMedia({ media: 'screen' });
+  await page.locator('table').last().hover();
+  await toggles.last().click();
+  await expect(toggles.first()).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('td').first()).toHaveCSS('padding-top', '8px');
+});
+
+test('viewer cursor follows the selected theme', async ({ page }) => {
+  await setup(page);
+  const cursor = () => page.locator('.viewport').first().evaluate(el => getComputedStyle(el).cursor);
+  const dark = await cursor();
+  expect(dark).toContain('blob:');
+  await openOptions(page);
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  expect(await cursor()).not.toBe(dark);
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  expect(await cursor()).toBe(dark);
+});
+test('arrow preview moves with reduced motion while the diagram stays off', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await setup(page);
+  await openOptions(page);
+  const shaft = page.locator('.flow-preview');
+  await expect(shaft).toHaveCSS('stroke-dasharray', '10px, 8px');
+  const offset = () => shaft.evaluate(el => getComputedStyle(el).strokeDashoffset);
+  const initial = await offset();
+  await expect.poll(offset).not.toBe(initial);
+  await expect(page.locator('[data-flow-direction]').first()).toHaveCSS('animation-name', 'none');
+});
+
+test('floating controls are transparent until hovered or keyboard focused', async ({ page }) => {
+  await setup(page);
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'),
+    parseDocument('| A | B |\n| --- | --- |\n| One | Two |'));
+  for (const name of ['Export to PDF', 'More preview options', 'Toggle compact tables']) {
+    const button = page.getByRole('button', { name });
+    await page.mouse.move(10, 400);
+    await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(button).toHaveCSS('opacity', '0.4');
+    await button.hover();
+    await expect(button).toHaveCSS('opacity', '1');
+    await expect(button).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
+  await page.mouse.move(10, 400);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Export to PDF' })).toHaveCSS('opacity', '1');
 });

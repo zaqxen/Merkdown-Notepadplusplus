@@ -34,7 +34,7 @@ channel.addEventListener('message', ({ data }) => {
   postMessage(m: { type: string; id: string; data: string; url: string; path: string }) {
     const diagram = blocks.flatMap(b => b.kind === 'diagram' ? [b] : b.diagrams ?? []).find(d => d.id === m.id);
     switch (m.type) {
-      case 'ready': case 'exportPdf': case 'reload': case 'setDefault': channel.postMessage(m.type); break;
+      case 'ready': case 'exportPdf': case 'reload': channel.postMessage(m.type); break;
       case 'copy': if (diagram) channel.postMessage('copy\n' + diagram.id + '\n' + diagram.source); break;
       case 'download': if (diagram) channel.postMessage('download\n' + diagram.id + '\n' + m.data); break;
       case 'openExternal':

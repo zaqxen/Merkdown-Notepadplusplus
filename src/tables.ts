@@ -1,4 +1,4 @@
-export function enhanceTables(root: HTMLElement, changed: () => void) {
+export function enhanceTables(root: HTMLElement, viewer: HTMLElement, changed: () => void) {
   for (const table of root.querySelectorAll<HTMLTableElement>('table')) {
     if (!table.tHead || !table.tBodies.length) continue;
     const frame = document.createElement('div'); frame.className = 'table-frame';
@@ -6,9 +6,15 @@ export function enhanceTables(root: HTMLElement, changed: () => void) {
     table.before(frame); frame.append(scroll); scroll.append(table);
     const compact = document.createElement('button');
     compact.type = 'button'; compact.className = 'table-compact'; compact.textContent = '↕';
-    compact.title = 'Toggle compact table'; compact.setAttribute('aria-label', 'Toggle compact table'); compact.setAttribute('aria-pressed', 'false');
+    compact.title = 'Toggle compact tables for the entire document';
+    compact.setAttribute('aria-label', compact.title);
+    compact.setAttribute('aria-pressed', String(viewer.classList.contains('compact-tables')));
     compact.addEventListener('click', () => {
-      compact.setAttribute('aria-pressed', String(table.classList.toggle('is-compact'))); changed();
+      const active = viewer.classList.toggle('compact-tables');
+      for (const toggle of viewer.querySelectorAll('.table-compact')) {
+        toggle.setAttribute('aria-pressed', String(active));
+      }
+      changed();
     });
     frame.append(compact);
     const positionToggle = new ResizeObserver(() => {
@@ -59,7 +65,7 @@ export function enhanceTables(root: HTMLElement, changed: () => void) {
         copy.removeAttribute('id'); copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
         copy.style.width = '1px'; copy.style.minWidth = '0'; copy.style.maxWidth = 'none';
         copy.querySelectorAll<HTMLElement>('col').forEach(col => col.style.removeProperty('width'));
-        probe.append(copy); document.body.append(probe);
+        probe.append(copy); viewer.append(probe);
         try { resize(Math.ceil(copy.tHead!.rows[0].cells[index].getBoundingClientRect().width)); }
         finally { probe.remove(); }
       };

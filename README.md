@@ -23,11 +23,11 @@ flowchart TD
   D --> F[Diagram palette and monochrome]
 ```
 
-- Open Markdown or raw .mmd and .mermaid files. Enable **Automatically preview Markdown and Mermaid** to show the dock when activating supported files. This toggles the plugin preference without changing Windows file associations. The source editor stays available beside the preview.
+- Open Markdown or raw .mmd and .mermaid files. Enable **Plugins → Merkdown → Automatically preview Markdown and Mermaid** to show the dock when activating supported files. This toggles the plugin preference without changing Windows file associations. The source editor stays available beside the preview.
 - Unsaved changes appear after a short delay. Reload reads the active editor buffer. Use Notepad++ file monitoring for changes on disk.
-- Turn on **Preview options → Animate diagrams** to move dashes toward the arrowheads. Two-headed connectors alternate direction. This preference is saved locally, defaults to off and leaves PDF and PNG exports static.
+- Turn on the animated arrow switch in **Preview options** to move dashes toward the arrowheads. Two-headed connectors alternate direction. This preference is saved locally, defaults to off and leaves PDF and PNG exports static.
 - Find text, zoom and pan diagrams, copy diagram source or save a PNG. See [diagram examples](samples/diagrams/README.md).
-- Sort tables using headings. Drag a column divider or double-click it to fit. Use Enter on a focused divider. Hover over the table to toggle compact spacing. Whitespace gaps are repaired for display only.
+- Sort tables using headings. Drag a column divider or double-click it to fit. Use Enter on a focused divider. Use the ↕ button on any table to toggle compact spacing for all tables, including in PDF exports. Whitespace gaps are repaired for display only.
 - Relative links open in Notepad++. Web links use the default browser. Local images must be inside the saved document's folder tree on a local drive. External images require a click.
 - Appearance and automatic preview preferences are stored under the Notepad++ plugin configuration directory. The preview follows the active tab and uses one shared panel.
 

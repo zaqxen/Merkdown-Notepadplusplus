@@ -30,6 +30,18 @@ mermaid.initialize({
   maxTextSize: 50000, maxEdges: 500
 });
 const root = document.getElementById('document')!;
+// Native grab cursors follow Windows appearance independently of the preview.
+for (const theme of ['light', 'dark']) {
+  const [fill, stroke] = theme === 'light' ? ['#17212b', '#fff'] : ['#fff', '#17212b'];
+  for (const [state, path] of Object.entries({
+    grab: 'M7 14V6a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v3a2 2 0 0 1 4 0v7l-3 8H10L2 13q-1-4 3-2Z',
+    grabbing: 'M6 14V9a2 2 0 0 1 4 0V8a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v6l-3 6H9L3 15q-1-4 3-1Z'
+  })) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><path d="${path}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    root.style.setProperty(`--${theme}-${state}`, `url("${url}") 12 12, ${state}`);
+  }
+}
 const refreshFind = installFind(root);
 const documentActions = document.createElement('nav');
 documentActions.className = 'document-actions'; documentActions.setAttribute('aria-label', 'Markdown actions');
@@ -90,7 +102,6 @@ for (const color of Object.keys(palettes) as DiagramColor[]) {
   swatch.style.setProperty('--swatch-color', { gray: '#85888e', blue: '#269fff', black: '#101113', green: '#36a669', red: '#df5264', orange: '#ed963c', white: '#ffffff', purple: '#a56ada' }[color]);
   colorButtons.set(color, swatch); colorPicker.append(swatch);
 }
-const defaultButton = iconButton('Toggle automatic Markdown and Mermaid preview', 'M4 3h12v18H4zM8 7h4m-4 4h4m3 4 3 3 4-5', () => vscode.postMessage({ type: 'setDefault' }));
 
 const previewOptions = document.createElement('div');
 previewOptions.className = 'preview-options'; previewOptions.id = 'preview-options'; previewOptions.hidden = true;
@@ -109,22 +120,39 @@ optionsButton.setAttribute('aria-controls', previewOptions.id);
 const themeLabel = document.createElement('span'); themeLabel.textContent = 'Appearance';
 const colorLabel = document.createElement('div'); colorLabel.className = 'color-options'; colorLabel.textContent = 'Diagram color';
 colorLabel.append(colorPicker);
-const monoButton = button('Default', () => { mono = !mono; saveState(); applyTheme(); });
-monoButton.className = 'font-switch'; monoButton.title = 'Toggle Default / Mono font';
-monoButton.setAttribute('role', 'switch'); monoButton.setAttribute('aria-label', 'Mono font'); monoButton.setAttribute('aria-checked', String(mono));
-const animationButton = button('Animate diagrams', () => {
+const fontGroup = document.createElement('div');
+fontGroup.className = 'font-options';
+fontGroup.setAttribute('role', 'radiogroup');
+fontGroup.setAttribute('aria-label', 'Preview font');
+for (const name of ['Default', 'Mono']) {
+  const label = document.createElement('label');
+  const radio = document.createElement('input');
+  radio.type = 'radio'; radio.name = 'preview-font'; radio.value = name;
+  radio.addEventListener('change', () => {
+    mono = name === 'Mono'; saveState(); applyTheme();
+  });
+  label.append(radio, name); fontGroup.append(label);
+}
+const animationButton = iconButton('Animate diagrams', 'M43 10h10m-7-7 7 7-7 7', () => {
   animate = !animate;
   updateAnimation();
   saveState();
 });
-animationButton.className = 'font-switch';
+const previewArrow = animationButton.querySelector('svg')!;
+previewArrow.setAttribute('viewBox', '0 0 56 20');
+const shaft = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+shaft.setAttribute('d', 'M2 10H43');
+shaft.classList.add('flow-preview');
+previewArrow.prepend(shaft);
+animationButton.className = 'animation-switch';
+animationButton.removeAttribute('title');
 animationButton.setAttribute('role', 'switch');
 function updateAnimation() {
   animationButton.setAttribute('aria-checked', String(animate));
   document.documentElement.toggleAttribute('data-animate-diagrams', animate);
 }
 const reloadButton = button('Reload', () => { vscode.postMessage({ type: 'reload' }); closePreviewOptions(true); });
-previewOptions.append(themeLabel, themeGroup, colorLabel, monoButton, animationButton, reloadButton, defaultButton);
+previewOptions.append(themeLabel, themeGroup, colorLabel, fontGroup, animationButton, reloadButton);
 documentActions.append(optionsButton, previewOptions);
 document.addEventListener('pointerdown', event => {
   if (!documentActions.contains(event.target as Node)) closePreviewOptions();
@@ -141,8 +169,9 @@ root.before(documentActions);
 function applyTheme(forPrint = false) {
   updateAnimation();
   document.documentElement.dataset.mono = String(mono);
-  monoButton.setAttribute('aria-checked', String(mono));
-  monoButton.textContent = mono ? 'Mono' : 'Default';
+  for (const radio of fontGroup.querySelectorAll('input')) {
+    radio.checked = radio.value === (mono ? 'Mono' : 'Default');
+  }
   for (const [color, control] of colorButtons) control.setAttribute('aria-pressed', String(color === diagramColor));
   const lightHost = document.body.classList.contains('vscode-light') || document.body.classList.contains('vscode-high-contrast-light');
   const darkHost = document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast');
@@ -505,7 +534,7 @@ function update(blocks: Block[]) {
       else {
         el = document.createElement('div'); el.className = 'prose';
         el.innerHTML = DOMPurify.sanitize(block.html, { FORBID_TAGS: ['img', 'a', 'script', 'style', 'iframe'] });
-        enhanceTables(el, () => refreshFind());
+        enhanceTables(el, root, () => refreshFind());
         for (const link of el.querySelectorAll<HTMLElement>('[data-file-link], [data-external-link]')) {
           const open = () => vscode.postMessage(link.dataset.externalLink ? { type: 'openExternal', url: link.dataset.externalLink } : { type: 'openFile', path: link.dataset.fileLink });
           link.addEventListener('click', open);

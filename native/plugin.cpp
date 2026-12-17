@@ -168,7 +168,6 @@ void exportPdf() {
 void handle(const wstring& msg) {
     if (msg == L"ready" || msg == L"reload") { ready = true; refresh(); }
     else if (msg == L"exportPdf") exportPdf();
-    else if (msg == L"setDefault") toggle();
     else if (msg.starts_with(L"url\nhttps://") || msg.starts_with(L"url\nhttp://"))
         ShellExecute(panel, L"open", msg.c_str()+4, nullptr, nullptr, SW_SHOWNORMAL);
     else if (msg.starts_with(L"file\n") && current == activePath() && current.is_absolute()) {
