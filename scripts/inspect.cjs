@@ -12,7 +12,7 @@ const {chromium, expect} = require('@playwright/test');
     const initial = await toggle.getAttribute('aria-checked');
     try {
       if (initial === 'false') await toggle.click();
-      const edge = page.locator('[data-flow-direction="forward"]').first();
+      const edge = page.locator('[data-flow-direction="forward"] + .flow-stripes polyline').first();
       await expect(edge).toHaveCSS('animation-name','merkdown-flow');
       const offset = await edge.evaluate(e => getComputedStyle(e).strokeDashoffset);
       await expect.poll(() => edge.evaluate(e => getComputedStyle(e).strokeDashoffset)).not.toBe(offset);

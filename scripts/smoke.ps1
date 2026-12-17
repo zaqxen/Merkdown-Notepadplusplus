@@ -8,7 +8,8 @@ New-Item -ItemType Directory "$dir\plugins\Config" | Out-Null
 Copy-Item "$Portable/*" $dir -Recurse -Force
 Set-Content "$dir\plugins\Config\Merkdown.ini" "[Preview]
 Automatic=1"
-Expand-Archive "releases/Merkdown-$version-x64.zip" "$dir\plugins"
+Expand-Archive "releases/Merkdown-$version-x64.zip" "$dir\extracted"
+Copy-Item "$dir\extracted\Merkdown" "$dir\plugins" -Recurse
 Copy-Item README.md "$dir\smoke.md"
 Add-Content "$dir\smoke.md" "
 [Raw diagram](raw.mmd)"

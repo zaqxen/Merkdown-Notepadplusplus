@@ -19,5 +19,5 @@ Copy-Item dist/index.html,dist/host.js,dist/webview.js,dist/webview.css "$folder
 New-Item -ItemType Directory "$folder/assets/details","$folder/samples" -Force | Out-Null
 Copy-Item assets/details/*.gif "$folder/assets/details"
 Copy-Item samples/preview-options.md,samples/flowchart-showcase.md "$folder/samples"
-Compress-Archive -Path $folder -DestinationPath "releases/Merkdown-$version-x64.zip" -Force
+Compress-Archive -Path $folder,INSTALL.txt -DestinationPath "releases/Merkdown-$version-x64.zip" -Force
 

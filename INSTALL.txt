@@ -1,0 +1,36 @@
+Merkdown for Notepad++ | Windows x64
+===================================
+
+You need the 64-bit version of Notepad++. Check ? > About Notepad++ for x64.
+
+1. In Notepad++, choose Plugins > Open Plugins Folder. Leave File Explorer
+   open, save your work and close all Notepad++ windows.
+
+2. Right-click the downloaded ZIP and select Extract All.
+
+3. Copy the entire Merkdown folder from the extracted files into the plugins
+   folder from step 1. Windows may ask for administrator permission.
+   If upgrading, first move the old Merkdown or MermaidViewer folder outside
+   the plugins folder as a backup.
+
+4. Check the folder layout. A typical installation looks like this:
+
+   C:\Program Files\Notepad++\plugins\Merkdown\Merkdown.dll
+   C:\Program Files\Notepad++\plugins\Merkdown\web\index.html
+
+   Keep all the other files in place. Do not copy only the DLL or put
+   Merkdown inside a second Merkdown folder.
+
+5. Start Notepad++, open a .md, .mmd or .mermaid file and choose
+   Plugins > Merkdown > Preview active document.
+
+Optional: Turn on Plugins > Merkdown > Automatically preview Markdown and
+Mermaid to open the preview when you switch to a supported file.
+
+If Merkdown is missing from the Plugins menu, check the folder layout and
+the x64 requirement. For portable Notepad++, use the plugins folder beside
+notepad++.exe. If WebView2 is missing, install the Evergreen Runtime from
+Microsoft and restart Notepad++:
+https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section
+
+Updates: https://github.com/zaqxen/Merkdown-Notepadplusplus/releases/latest

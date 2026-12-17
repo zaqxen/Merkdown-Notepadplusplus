@@ -1,6 +1,8 @@
 # Merkdown for Notepad++ x64
 
-Standalone Windows port of Merkdown Preview 0.1.30. The native plugin hosts the bundled renderer in a dockable WebView2 pane. No Node.js installation or web server is required to use it.
+**[Download Merkdown for Notepad++ · Windows x64 ZIP](https://github.com/zaqxen/Merkdown-Notepadplusplus/releases/latest/download/Merkdown-x64.zip)**
+
+Preview Markdown and Mermaid diagrams in a dockable pane beside your source. The ZIP contains the compiled plugin and **INSTALL.txt**. No compiler, Node.js or web server is needed.
 
 Merkdown is also available for **VS Code**. [Install Merkdown Preview from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=zaqxen.mermaid-block-preview).
 
@@ -8,7 +10,12 @@ Merkdown is also available for **VS Code**. [Install Merkdown Preview from the V
 
 ## Install
 
-Close Notepad++, extract the release ZIP into its plugins directory and confirm the path is plugins\Merkdown\Merkdown.dll with the web folder beside the DLL. Install the Microsoft Edge WebView2 Evergreen Runtime if missing. Start 64-bit Notepad++ and choose **Plugins → Merkdown → Preview active document**. Drag the dock divider to adjust the width or undock the pane.
+1. In **64-bit Notepad++**, select **Plugins → Open Plugins Folder**. Leave that folder open and close Notepad++.
+2. Right-click the downloaded ZIP and select **Extract All**. Copy the entire **Merkdown** folder into the plugins folder. Approve the Windows administrator prompt if it appears.
+3. Check that `plugins\Merkdown\Merkdown.dll` and `plugins\Merkdown\web` are side by side. Avoid an extra `Merkdown` folder level.
+4. Start Notepad++, open a Markdown or Mermaid file and choose **Plugins → Merkdown → Preview active document**.
+
+If the preview cannot start because WebView2 is missing, install the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section) and restart Notepad++.
 
 If upgrading from MermaidViewer.dll, move the previous MermaidViewer folder outside the plugins directory before starting Notepad++.
 
@@ -114,5 +121,7 @@ npx.cmd playwright install chromium
 npx.cmd playwright test
 ```
 
-The ZIP is written to releases. Native headers in vendor are from the Notepad++ and Scintilla projects. The static loader is from Microsoft.Web.WebView2 1.0.2903.40. See vendor/LICENSE.txt, upstream header notices, LICENSE and the generated third-party notices.
+The build writes a versioned ZIP to `releases/`. Attach it to each GitHub release as `Merkdown-x64.zip` so the download link above always points to the latest release.
+
+Native headers in vendor are from the Notepad++ and Scintilla projects. The static loader is from Microsoft.Web.WebView2 1.0.2903.40. See vendor/LICENSE.txt, upstream header notices, LICENSE and the generated third-party notices.
 
