@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.22)
+project(Merkdown LANGUAGES CXX RC)
+if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+  message(FATAL_ERROR "Configure Visual Studio for x64")
+endif()
+add_library(Merkdown SHARED native/plugin.cpp native/panel.rc)
+target_compile_features(Merkdown PRIVATE cxx_std_20)
+target_compile_definitions(Merkdown PRIVATE UNICODE _UNICODE NOMINMAX)
+target_include_directories(Merkdown PRIVATE vendor vendor/build/native/include)
+target_link_libraries(Merkdown PRIVATE "${CMAKE_SOURCE_DIR}/vendor/build/native/x64/WebView2LoaderStatic.lib" shlwapi version ole32 crypt32 comdlg32 shell32 user32 advapi32)
+set_property(TARGET Merkdown PROPERTY MSVC_RUNTIME_LIBRARY MultiThreaded)
+
