@@ -19,6 +19,14 @@ If the preview cannot start because WebView2 is missing, install the [Microsoft 
 
 If upgrading from MermaidViewer.dll, move the previous MermaidViewer folder outside the plugins directory before starting Notepad++.
 
+## Show, detach and reattach the preview
+
+Merkdown opens only for Markdown (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`) and Mermaid (`.mmd`, `.mermaid`) files. Switching to any other file hides the preview, including a floating preview.
+
+Choose **⋯ → Detach preview** to move the pane into a floating window. Choose **⋯ → Attach preview** to dock it back in Notepad++.
+
+Enable **Plugins → Merkdown → Automatically preview Markdown and Mermaid** to reopen the pane when you return to a supported file. With that option off, use **Preview active document** to reopen it.
+
 ## Export to PDF
 
 Select **Export to PDF** in the preview toolbar and choose a filename. Merkdown uses WebView2 to save the rendered document locally as A4 portrait (210 × 297 mm), with white pages and dark text in every theme. The selected Default or Mono font is retained, and diagrams use the light version of the selected color palette. The PDF omits preview controls and fits diagrams independently of pan and zoom. Load any desired external images before exporting.
@@ -39,7 +47,7 @@ flowchart TD
 - Click a connected shape to follow a glowing circle along one arrow. At a fork, click a highlighted destination. Click empty space or press Escape to clear the highlights.
 - Turn on the animated arrow switch in **Preview options** to move diagonal stripes toward the arrowheads. Dotted connectors stay dotted and Mermaid's own animation takes priority. Two-headed connectors alternate direction. This preference is saved locally, defaults to off and leaves PDF and PNG exports static.
 - Find text, zoom and pan diagrams, copy diagram source or save a PNG. See [diagram examples](samples/diagrams/README.md).
-- Sort tables using headings. Drag a column divider or double-click it to fit. Use Enter on a focused divider. Use the ↕ button on any table to toggle compact spacing for all tables, including in PDF exports. Whitespace gaps are repaired for display only.
+- Sort tables using headings. Drag a column divider or double-click it to fit. Use Enter on a focused divider. Use the ↕ button on any table to toggle compact spacing for all tables, including in PDF exports. The preview keeps multiline cells together across blank lines between `<br>` tags and restores empty final cells when the closing pipe sits on its own line. The Markdown source stays unchanged.
 - Relative links open in Notepad++. Web links use the default browser. Local images must be inside the saved document's folder tree on a local drive. External images require a click.
 - Appearance and automatic preview preferences are stored under the Notepad++ plugin configuration directory. The preview follows the active tab and uses one shared panel.
 

@@ -4,7 +4,27 @@ const {chromium, expect} = require('@playwright/test');
   try {
     const page = browser.contexts()[0].pages().find(p => p.url() === 'https://preview.invalid/index.html');
     if (!page) throw Error('Missing preview');
+    if (process.argv[3] === 'detach' || process.argv[3] === 'attach') {
+      const floating = process.argv[3] === 'detach';
+      const menu = page.getByRole('button', {name:'More preview options'});
+      if (await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
+      await page.getByRole('button', {name:floating ? 'Detach preview' : 'Attach preview'}).click({timeout:5000});
+      await expect(page.locator('.preview-options button').filter({hasText:floating ? 'Attach preview' : 'Detach preview'})).toHaveCount(1);
+      return;
+    }
+    if (process.argv[3]) {
+      const hidden = process.argv[3] === 'unsupported.txt';
+      if (hidden) await expect(page.locator('body')).not.toContainText('Unsupported tab sentinel');
+      else await expect(page.locator('[data-rendered=true] .drawing svg')).toContainText('Active editor');
+      console.log(process.argv[3] + (hidden ? ' hidden' : ' restored'));
+      return;
+    }
     await expect(page.getByRole('heading',{ name:'Features at a glance' })).toBeVisible();
+    const table = page.locator('table').filter({hasText:'Stage'});
+    await expect(table.locator('tbody td')).toHaveCount(6);
+    await expect(table.locator('tbody td').nth(1).locator('br')).toHaveCount(2);
+    await expect(table.locator('tbody td').last()).toBeEmpty();
+    console.log('Multiline table and empty final cell rendered in Notepad++');
     await expect(page.locator('[data-rendered=true] .drawing svg')).toContainText('Active editor');
     console.log('Markdown and embedded Mermaid rendered in Notepad++');
     await page.getByRole('button', {name:'More preview options'}).click();

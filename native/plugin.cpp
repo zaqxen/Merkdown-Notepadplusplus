@@ -50,6 +50,30 @@ bool matches(const fs::path& path, std::initializer_list<const wchar_t*> extensi
     for (auto ext : extensions) if (!_wcsicmp(path.extension().c_str(), ext)) return true;
     return false;
 }
+bool supported(const fs::path& path) {
+    return matches(path, {L".md", L".markdown", L".mdown", L".mkd", L".mkdn", L".mmd", L".mermaid"});
+}
+void hidePreview() {
+    if (!panel) return;
+    KillTimer(panel, 1);
+    if (controller) controller->put_IsVisible(FALSE);
+    npp(NPPM_DMMHIDE, 0, (LPARAM)panel);
+}
+bool detached() {
+    return GetAncestor(panel, GA_ROOT) != host._nppHandle;
+}
+void reportDocking() {
+    if (ready && view) view->PostWebMessageAsString(detached() ? L"dock\nfloating" : L"dock\nattached");
+}
+void toggleDocking() {
+    if (!panel || !IsWindowVisible(panel) || !supported(activePath())) return;
+    // Notepad++ handles a tab double-click by moving only the active widget.
+    // A caption double-click would also move other plugins in this container.
+    HWND container = GetParent(GetParent(panel));
+    HWND tab = container ? FindWindowEx(container, nullptr, L"SysTabControl32", nullptr) : nullptr;
+    if (tab) SendMessage(tab, WM_LBUTTONDBLCLK, MK_LBUTTON, 0);
+    reportDocking();
+}
 void resize() {
     if (!controller) return;
     RECT r{};
@@ -58,14 +82,17 @@ void resize() {
     controller->put_IsVisible(IsWindowVisible(panel));
 }
 void refresh() {
-    if (!ready || !view || !IsWindowVisible(panel)) return;
+    if (stopping || !panel || !IsWindowVisible(panel)) return;
+    const auto path = activePath();
+    if (!supported(path)) { hidePreview(); return; }
+    if (!ready || !view) return;
     if (printing) { SetTimer(panel,1,250,nullptr); return; }
     HWND sci = editor();
     auto size = SendMessage(sci, SCI_GETLENGTH, 0, 0);
     std::vector<char> bytes(size + 1);
     SendMessage(sci, SCI_GETTEXT, bytes.size(), (LPARAM)bytes.data());
     UINT cp = (UINT)SendMessage(sci, SCI_GETCODEPAGE, 0, 0);
-    auto path = activePath();
+    reportDocking();
     if (current != path) {
         view->ClearVirtualHostNameToFolderMapping(L"images.invalid");
         if (path.is_absolute() && !path.native().starts_with(L"\\\\"))
@@ -167,6 +194,7 @@ void exportPdf() {
 }
 void handle(const wstring& msg) {
     if (msg == L"ready" || msg == L"reload") { ready = true; refresh(); }
+    else if (msg == L"toggleDocking") toggleDocking();
     else if (msg == L"exportPdf") exportPdf();
     else if (msg.starts_with(L"url\nhttps://") || msg.starts_with(L"url\nhttp://"))
         ShellExecute(panel, L"open", msg.c_str()+4, nullptr, nullptr, SW_SHOWNORMAL);
@@ -250,7 +278,7 @@ INT_PTR CALLBACK dialog(HWND window, UINT msg, WPARAM w, LPARAM) {
     return FALSE;
 }
 void show() {
-    if (stopping) return;
+    if (stopping || !supported(activePath())) return;
     if (!panel) {
         panel = CreateDialog(dll,MAKEINTRESOURCE(101),host._nppHandle,dialog);
         if (!panel) return;
@@ -314,8 +342,9 @@ void beNotified(SCNotification* event) {
         if (panel) DestroyWindow(panel);
         panel = nullptr;
         if (initialized) CoUninitialize();
-    } else if (hostReady && !stopping && (code == NPPN_READY || code == NPPN_BUFFERACTIVATED || code == NPPN_FILESAVED)) {
-        if (automatic && matches(activePath(), {L".md",L".markdown",L".mdown",L".mkd",L".mkdn",L".mmd",L".mermaid"})) show();
+    } else if (hostReady && !stopping && (code == NPPN_READY || code == NPPN_BUFFERACTIVATED || code == NPPN_FILESAVED || code == NPPN_FILERENAMED)) {
+        if (!supported(activePath())) hidePreview();
+        else if (automatic) show();
         else if (panel) SetTimer(panel,1,100,nullptr);
     } else if (panel && (code == NPPN_DARKMODECHANGED || (code == SCN_MODIFIED &&
                (event->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))))) SetTimer(panel,1,150,nullptr);

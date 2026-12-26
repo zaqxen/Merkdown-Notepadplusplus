@@ -1,0 +1,19 @@
+{
+	"workbench.editorAssociations": {
+		"*.sqlite3": "default",
+		"*.md": "mermaidBlockPreview.markdown",
+		"*.[mM][dD]": "mermaidBlockPreview.markdown",
+		"*.[mM][aA][rR][kK][dD][oO][wW][nN]": "mermaidBlockPreview.markdown",
+		"*.markdown": "mermaidBlockPreview.markdown",
+		"*.[mM][dD][oO][wW][nN]": "mermaidBlockPreview.markdown",
+		"*.mdown": "mermaidBlockPreview.markdown",
+		"*.[mM][kK][dD]": "mermaidBlockPreview.markdown",
+		"*.mkd": "mermaidBlockPreview.markdown",
+		"*.[mM][kK][dD][nN]": "mermaidBlockPreview.markdown",
+		"*.mkdn": "mermaidBlockPreview.markdown",
+		"*.[mM][mM][dD]": "mermaidBlockPreview.markdown",
+		"*.mmd": "mermaidBlockPreview.markdown",
+		"*.[mM][eE][rR][mM][aA][iI][dD]": "mermaidBlockPreview.markdown",
+		"*.mermaid": "mermaidBlockPreview.markdown"
+	}
+}

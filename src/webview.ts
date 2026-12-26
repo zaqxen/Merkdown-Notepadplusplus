@@ -163,8 +163,12 @@ function updateAnimation() {
     if (svg) refreshMotion(svg);
   }
 }
+const dockButton = button('Detach preview', () => {
+  closePreviewOptions(true);
+  vscode.postMessage({ type: 'toggleDocking' });
+});
 const reloadButton = button('Reload', () => { vscode.postMessage({ type: 'reload' }); closePreviewOptions(true); });
-previewOptions.append(themeLabel, themeGroup, colorLabel, fontGroup, animationButton, reloadButton);
+previewOptions.append(themeLabel, themeGroup, colorLabel, fontGroup, animationButton, dockButton, reloadButton);
 documentActions.append(optionsButton, previewOptions);
 document.addEventListener('pointerdown', event => {
   if (!documentActions.contains(event.target as Node)) closePreviewOptions();
@@ -192,9 +196,15 @@ function applyTheme(forPrint = false) {
   document.documentElement.dataset.diagramColor = diagramColor;
   const palette = palettes[diagramColor];
   // CSS selects the palette variant for the output medium, even without print events.
-  for (const [index, role] of ['fill', 'border', 'text'].entries()) {
-    document.documentElement.style.setProperty('--dark-' + role, palette[index]);
-    document.documentElement.style.setProperty('--light-' + role, palette[index + 3]);
+  const style = document.documentElement.style;
+  for (const [theme, offset] of [['dark', 0], ['light', 3]] as const) {
+    const base = palette[offset];
+    const shape = base.replace(/[0-9a-f]{2}/gi, pair => Math.min(255, parseInt(pair, 16) + 8).toString(16).padStart(2, '0'));
+    style.setProperty(`--${theme}-base`, base);
+    style.setProperty(`--${theme}-pill`, base === '#ffffff' ? '#f7f7f7' : base);
+    style.setProperty(`--${theme}-fill`, shape);
+    style.setProperty(`--${theme}-border`, palette[offset + 1]);
+    style.setProperty(`--${theme}-text`, palette[offset + 2]);
   }
   for (const [mode, control] of themeButtons) control.setAttribute('aria-pressed', String(mode === themeMode));
   for (const drawing of root.querySelectorAll<HTMLElement>('.drawing')) {
@@ -245,7 +255,7 @@ async function imageData(svg: SVGSVGElement, style: string): Promise<string> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.querySelector('.route-pulse')?.remove();
   clone.querySelectorAll('.flow-stripes').forEach(group => group.remove());
-  for (const name of ['--diagram-bg', '--diagram-node-fill', '--diagram-node-border', '--diagram-text', '--diagram-line', '--diagram-decision-fill', '--diagram-error']) {
+  for (const name of ['--diagram-bg', '--diagram-pill-fill', '--diagram-node-fill', '--diagram-node-border', '--diagram-text', '--diagram-line', '--diagram-decision-fill', '--diagram-error']) {
     clone.style.setProperty(name, getComputedStyle(svg).getPropertyValue(name));
   }
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
@@ -602,6 +612,9 @@ function update(blocks: Block[]) {
 }
 window.addEventListener('message', event => {
   const message = event.data;
+  if (message?.type === 'dock') {
+    dockButton.textContent = message.detached ? 'Attach preview' : 'Detach preview';
+  }
   if (message?.type === 'pdf') {
     exportButton.disabled = false;
     pdfStatus.textContent = message.result === 'ok' ? 'PDF saved' : message.result === 'cancel' ? '' :

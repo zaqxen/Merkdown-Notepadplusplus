@@ -1,6 +1,16 @@
 # Merkdown for Notepad++ changelog
 
-This history covers the Windows x64 plugin from its first available package through 0.1.43. Dates are local package build dates. The entries before 0.1.34 were reconstructed from archived packages because the Git history starts at 0.1.34.
+This history covers the Windows x64 plugin from its first available package through 0.1.45. Dates are local package build dates. The entries before 0.1.34 were reconstructed from archived packages because the Git history starts at 0.1.34.
+
+## 0.1.45 — 2026-12-26
+
+- Keep multiline table cells together across blank lines between `<br>`, `<br/>` and `<br />` tags. Restore empty final cells when a closing pipe is on a separate line. These repairs affect only the preview and its PDF output.
+- Use slightly lighter diagram shapes than connector labels while retaining the table palette.
+
+## 0.1.44 — 2026-12-18
+
+- Hide the preview on unsupported files and limit manual preview to Markdown and Mermaid files.
+- Detach the preview into a floating window and attach it again from the preview options menu.
 
 ## 0.1.43 — 2026-12-17
 

@@ -3,6 +3,7 @@
   color-scheme: only light;
   --preview-code-text:#713f12; --preview-link:#164e8c; --preview-muted:#626d7c;
   --preview-bg:#fff; --preview-fg:#202124; --preview-surface:#eef1f5; --preview-stripe:#f4f6f9; --preview-border:#ced4dc; --preview-code:#f2f4f7;
+  --diagram-base-fill:var(--light-base); --diagram-pill-fill:var(--light-pill);
   --diagram-bg:#f8fafc; --diagram-node-fill:var(--light-fill,#e8f2ff); --diagram-node-border:var(--light-border,#94b4d0); --diagram-text:var(--light-text,#174f7d); --diagram-line:#64748b; --diagram-decision-fill:var(--light-fill,#fff); --diagram-error:#a4262c;
   --control-bg:#eef1f5; --control-hover:#dce4ed; --control-fg:#243447;
 }
@@ -11,6 +12,7 @@
   color-scheme: dark;
   --preview-code-text:#f0d08a; --preview-link:#9acaff; --preview-muted:#aeb4bd;
   --preview-bg:#202123; --preview-fg:#e5e7eb; --preview-surface:#2b2c30; --preview-stripe:#292b30; --preview-border:#494b50; --preview-code:#292a2d;
+  --diagram-base-fill:var(--dark-base); --diagram-pill-fill:var(--dark-pill);
   --diagram-bg:#383838; --diagram-node-fill:var(--dark-fill,#0e283e); --diagram-node-border:var(--dark-border,#40515d); --diagram-text:var(--dark-text,#80c7ff); --diagram-line:#9b9b9b; --diagram-decision-fill:var(--dark-fill,#202123); --diagram-error:#ffb4ab;
   --control-bg:#292a2e; --control-hover:#414348; --control-fg:#e5e7eb;
 }
@@ -38,7 +40,7 @@ main { max-width: 1100px; margin: 0 auto; }
 .prose hr { border:0; border-top:1px solid var(--preview-muted); }
 .prose table { width:100%; border-collapse:collapse; margin:16px 0; } .prose td, .prose th { border:1px solid var(--preview-border); padding:8px 12px; text-align:left; }
 .prose th { background:var(--preview-bg); color:var(--diagram-text); border:0; border-top:3px solid var(--diagram-node-border); border-bottom:3px solid var(--diagram-node-border); }
-.prose tbody tr:nth-child(odd) { background:var(--diagram-node-fill); color:var(--diagram-text); }
+.prose tbody tr:nth-child(odd) { background:var(--diagram-base-fill); color:var(--diagram-text); }
 .prose [data-file-link], .prose [data-external-link] { color:var(--preview-link); text-decoration:underline; cursor:pointer; }
 .markdown-link { text-decoration: underline; }
 .diagram-card { position: relative; border: 1px solid var(--preview-border); border-radius: 12px; margin: 20px 0; overflow: hidden; background: var(--diagram-bg); }

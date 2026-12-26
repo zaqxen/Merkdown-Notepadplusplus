@@ -350,8 +350,8 @@ test('icon controls switch the whole preview and striped tables without rerender
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(first.locator('.viewport')).toHaveCSS('background-color', 'rgb(248, 250, 252)');
-  await expect(first.locator('.node > rect').first()).toHaveCSS('fill', 'rgb(229, 231, 235)');
-  await expect(page.locator('.diagram-card').nth(1).locator('rect.actor').first()).toHaveCSS('fill', 'rgb(229, 231, 235)');
+  await expect(first.locator('.node > rect').first()).toHaveCSS('fill', 'rgb(237, 239, 243)');
+  await expect(page.locator('.diagram-card').nth(1).locator('rect.actor').first()).toHaveCSS('fill', 'rgb(237, 239, 243)');
   await expect(page.locator('tbody tr')).toHaveCount(3);
   await expect(page.locator('tbody tr').nth(0)).toHaveCSS('background-color', 'rgb(229, 231, 235)');
   expect(await page.locator('tbody tr').nth(1).evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgb(229, 231, 235)');
@@ -365,7 +365,7 @@ test('icon controls switch the whole preview and striped tables without rerender
   await page.getByRole('button', { name: 'Dark theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(32, 33, 35)');
-  await expect(first.locator('.node > rect').first()).toHaveCSS('fill', 'rgb(69, 71, 75)');
+  await expect(first.locator('.node > rect').first()).toHaveCSS('fill', 'rgb(77, 79, 83)');
   await expect(page.locator('tbody tr').nth(0)).toHaveCSS('background-color', 'rgb(69, 71, 75)');
   await page.screenshot({ path: 'test-results/dark-theme-table.png', fullPage: true });
 });
@@ -412,11 +412,11 @@ test('non-flowchart diagram palettes also follow light and dark themes', async (
   await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
   await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
   const fills = () => page.locator('.drawing svg .outer-path path[fill]').evaluateAll(paths => paths.map(path => getComputedStyle(path).fill));
-  expect(await fills()).toContain('rgb(69, 71, 75)');
+  expect(await fills()).toContain('rgb(77, 79, 83)');
   await openOptions(page);
   await page.getByRole('button', { name: 'Light theme' }).click();
-  expect(await fills()).toContain('rgb(229, 231, 235)');
-  expect(await fills()).not.toContain('rgb(69, 71, 75)');
+  expect(await fills()).toContain('rgb(237, 239, 243)');
+  expect(await fills()).not.toContain('rgb(77, 79, 83)');
 });
 
 test('diagram colors default to gray, persist with theme, preserve geometry and export selected colors', async ({ page }) => {
@@ -433,8 +433,8 @@ test('diagram colors default to gray, persist with theme, preserve geometry and 
   await card.locator('.viewport').focus(); await page.keyboard.press('+');
   const transform = await card.locator('.drawing').getAttribute('style');
   await page.evaluate(() => { window.originalSvg = document.querySelector('.drawing').shadowRoot.querySelector('svg'); });
-  const dark = ['rgb(69, 71, 75)', 'rgb(14, 40, 62)', 'rgb(16, 17, 19)', 'rgb(18, 59, 44)', 'rgb(73, 30, 37)', 'rgb(73, 44, 20)', 'rgb(255, 255, 255)', 'rgb(53, 34, 72)'];
-  const light = ['rgb(229, 231, 235)', 'rgb(232, 242, 255)', 'rgb(21, 23, 26)', 'rgb(227, 245, 233)', 'rgb(255, 232, 235)', 'rgb(255, 240, 221)', 'rgb(255, 255, 255)', 'rgb(242, 232, 252)'];
+  const dark = ['rgb(77, 79, 83)', 'rgb(22, 48, 70)', 'rgb(24, 25, 27)', 'rgb(26, 67, 52)', 'rgb(81, 38, 45)', 'rgb(81, 52, 28)', 'rgb(255, 255, 255)', 'rgb(61, 42, 80)'];
+  const light = ['rgb(237, 239, 243)', 'rgb(240, 250, 255)', 'rgb(29, 31, 34)', 'rgb(235, 253, 241)', 'rgb(255, 240, 243)', 'rgb(255, 248, 229)', 'rgb(255, 255, 255)', 'rgb(250, 240, 255)'];
   for (const [i, color] of ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white', 'purple'].entries()) {
   await openOptions(page);
     await page.getByRole('button', { name: 'Dark theme', exact: true }).click();
@@ -461,7 +461,7 @@ test('diagram colors default to gray, persist with theme, preserve geometry and 
     const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
     const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0);
     const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
-    for (let i = 0; i < pixels.length; i += 4) if (pixels[i] === 227 && pixels[i+1] === 245 && pixels[i+2] === 233 && pixels[i+3] === 255) return true;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i] === 235 && pixels[i+1] === 253 && pixels[i+2] === 241 && pixels[i+3] === 255) return true;
     return false;
   }, green);
   expect(hasGreen).toBe(true);
@@ -568,7 +568,8 @@ test('complex vertical sample preserves classDef and tables follow every diagram
         const node = document.querySelector('.drawing').shadowRoot.querySelector('.node:not(.success):not(.pending):not(.exception) rect');
         return { row: getComputedStyle(row).backgroundColor, node: getComputedStyle(node).fill, text: getComputedStyle(row).color };
       });
-      expect(colors.row).toBe(colors.node);
+      const base = colors.row.match(/\d+/g).map(Number);
+      expect(colors.node).toBe('rgb(' + base.map(channel => Math.min(255, channel + 8)).join(', ') + ')');
       expect(colors.text).not.toBe(colors.row);
       await expect(outcome).toHaveCSS('fill', 'rgb(209, 250, 229)');
     }
@@ -1001,11 +1002,11 @@ test('PDF uses paper colors while retaining the selected palette and font', asyn
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(page.locator('.prose').first()).toHaveCSS('color', 'rgb(32, 33, 36)');
     await expect(page.locator('.prose').first()).toHaveCSS('font-family', font);
-    await expect(page.locator('.node > rect').first()).toHaveCSS('fill','rgb(242, 232, 252)');
+    await expect(page.locator('.node > rect').first()).toHaveCSS('fill','rgb(250, 240, 255)');
     await page.emulateMedia({media:'screen'});
     await page.pdf({path:'test-results/paper-' + (mono ? 'mono' : 'default') + '.pdf', format:'A4', printBackground:true});
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-    await expect(page.locator('.node > rect').first()).toHaveCSS('fill','rgb(53, 34, 72)');
+    await expect(page.locator('.node > rect').first()).toHaveCSS('fill','rgb(61, 42, 80)');
   }
 });
 
@@ -1266,6 +1267,8 @@ test('barber pole preserves dots, branch colours and native animation', async ({
     await openOptions(page);
     await page.getByRole('button',{name:theme+' theme'}).click();
     await expect(page.locator('.connector-pill')).toHaveCount(2);
+    await expect(page.locator('.connector-pill').first()).toHaveCSS('fill', theme === 'Dark' ? 'rgb(69, 71, 75)' : 'rgb(229, 231, 235)');
+    await expect(page.locator('.node > rect').first()).toHaveCSS('fill', theme === 'Dark' ? 'rgb(77, 79, 83)' : 'rgb(237, 239, 243)');
     for (const selector of ['.node text', '.node tspan', '.edgeLabel text', '.edgeLabel tspan']) {
       await expect(page.locator(selector).first()).toHaveCSS('font-weight','400');
     }
@@ -1319,3 +1322,20 @@ for (const file of ['preview-options.md', 'flowchart-showcase.md']) {
     await expect(page.locator('[data-rendered="true"]')).toHaveCount(count);
   });
 }
+
+test('multiline table cells keep breaks and empty final cells in preview and print', async ({page}) => {
+  await setup(page);
+  const source = '| ID | Event | Owner |\n|---|---|---|\n| 1 | **Games**<br>\n\n<br/>Round one<br />\n\n<br>Round two | Team |\n| 2 | Closing |\n\n|\n\nOutside<br>';
+  await page.evaluate(blocks => window.postMessage({type:'document',blocks}, '*'), parseDocument(source));
+  await expect(page.locator('tbody tr')).toHaveCount(2);
+  await page.locator('.table-compact').click();
+  for (const media of ['screen','print']) {
+    await page.emulateMedia({media});
+    const cells = page.locator('tbody td');
+    await expect(cells).toHaveCount(6);
+    await expect(cells.nth(1).locator('br')).toHaveCount(4);
+    await expect(cells.nth(1)).toContainText('Round two');
+    await expect(cells.last()).toBeEmpty();
+    await expect(page.locator('.prose p')).toHaveText('Outside<br>');
+  }
+});

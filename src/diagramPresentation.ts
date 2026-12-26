@@ -66,7 +66,7 @@ function addLabelPill(text: SVGTextElement) {
   pill.transform.baseVal.initialize(text.ownerSVGElement!.createSVGTransformFromMatrix(parent.inverse().multiply(matrix)));
   pill.style.setProperty('opacity', '1', 'important');
   pill.style.setProperty('fill-opacity', '1', 'important');
-  pill.style.setProperty('fill', 'var(--diagram-node-fill)', 'important');
+  pill.style.setProperty('fill', 'var(--diagram-pill-fill)', 'important');
   pill.style.setProperty('stroke', 'var(--diagram-node-border)', 'important');
   pill.style.setProperty('stroke-width', '.85px', 'important');
   text.before(pill);
